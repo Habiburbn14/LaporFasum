@@ -21,9 +21,22 @@ import SettingsPage from './pages/SettingsPage';
 import KelolaAdminKecamatanPage from './pages/KelolaAdminKecamatanPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 import PublicRoute from './routes/PublicRoute';
-import { ROLE, useAuthStore } from './stores/useAuthStore';
+import { ROLE, useAuthStore, roleOf, homePathForRole } from './stores/useAuthStore';
 
 const { USER, ADMIN_KECAMATAN, ADMIN_KABUPATEN } = ROLE;
+
+// Detect if user is on a desktop browser (not mobile, not native app)
+function isDesktopBrowser() {
+  let isNative = false;
+  try {
+    const CapacitorModule = require('@capacitor/core');
+    isNative = CapacitorModule.Capacitor?.isNativePlatform?.() || false;
+  } catch (e) {
+    isNative = false;
+  }
+  const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  return !(isNative || isMobile);
+}
 
 // Root redirect component - handles initial auth-based routing
 function RootRedirect() {
@@ -32,10 +45,11 @@ function RootRedirect() {
   if (loading) return null;
   
   if (!user) {
-    return <Navigate to="/login" replace />;
+    // Desktop → admin login, Mobile/APK → user login
+    return <Navigate to={isDesktopBrowser() ? '/login-admin' : '/login'} replace />;
   }
   
-  return <Navigate to="/home" replace />;
+  return <Navigate to={homePathForRole(roleOf(user))} replace />;
 }
 
 // Global safety fallback - force hide splash after 12 seconds max (matching SplashScreen maxDuration)

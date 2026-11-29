@@ -53,6 +53,13 @@ function LoginPage() {
     return () => window.removeEventListener('resize', checkDesktop);
   }, []);
 
+  // Desktop harus memakai halaman login admin (/login-admin)
+  useEffect(() => {
+    if (isDesktop && !isAdminRoute) {
+      navigate('/login-admin', { replace: true });
+    }
+  }, [isDesktop, isAdminRoute, navigate]);
+
   // State Modal Lupa Sandi (Metode 1: Verifikasi NIK + Email)
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotStep, setForgotStep] = useState(1); // 1 = Verifikasi, 2 = Sandi Baru
@@ -70,12 +77,6 @@ function LoginPage() {
     e.preventDefault();
     if (!formData.identifier || !formData.password) {
       toast.error('NIK/Email dan Password harus diisi');
-      return;
-    }
-
-    // Block regular user login on desktop (non-admin route)
-    if (!isAdminRoute && isDesktop) {
-      toast.error('Login warga hanya bisa dilakukan melalui aplikasi mobile');
       return;
     }
 
@@ -105,8 +106,8 @@ function LoginPage() {
         return;
       }
 
-      // Block regular user login on desktop
-      if (!isAdminRoute && isDesktop && role === 1) {
+      // Warga (role 1) hanya boleh login via aplikasi mobile, bukan desktop
+      if (isDesktop && role === 1) {
         await useAuthStore.getState().logout();
         toast.error('Login warga hanya bisa dilakukan melalui aplikasi mobile');
         return;
