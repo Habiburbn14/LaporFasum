@@ -53,6 +53,23 @@ function ImageWithFallback({ src, alt, className = '' }) {
 
 import { ROLE, roleOf } from '../stores/useAuthStore';
 
+const KECAMATAN_BY_ID = {
+  1: 'Babat', 2: 'Bluluk', 3: 'Brondong', 4: 'Deket', 5: 'Glagah',
+  6: 'Kalitengah', 7: 'Karangbinangun', 8: 'Karanggeneng', 9: 'Kedungpring',
+  10: 'Kembangbahu', 11: 'Lamongan', 12: 'Laren', 13: 'Maduran',
+  14: 'Mantup', 15: 'Modo', 16: 'Ngimbang', 17: 'Paciran',
+  18: 'Pucuk', 19: 'Sambeng', 20: 'Sarirejo', 21: 'Sekaran',
+  22: 'Solokuro', 23: 'Sugio', 24: 'Sukodadi', 25: 'Sukorame',
+  26: 'Tikung', 27: 'Turi',
+};
+
+const kecamatanNameOf = (r) =>
+  r?.nama_kecamatan ||
+  r?.kecamatan ||
+  (r?.id_kecamatan_kejadian ? KECAMATAN_BY_ID[Number(r.id_kecamatan_kejadian)] : null) ||
+  (r?.id_kecamatan ? KECAMATAN_BY_ID[Number(r.id_kecamatan)] : null) ||
+  '-';
+
 function TriageReportsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -454,8 +471,8 @@ setSubmitting(true);
                   <tr className="bg-slate-50/75 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200/80">
                     <th className="py-3 px-5">ID Ticket</th>
                     <th className="py-3 px-5">Pelapor</th>
-                    <th className="py-3 px-5">Judul & Detail Aduan</th>
-                    <th className="py-3 px-5">Kategori</th>
+                    <th className="py-3 px-5">Kecamatan Kejadian</th>
+                    <th className="py-3 px-5">Deskripsi & Kategori</th>
                     <th className="py-3 px-5">Tanggal</th>
                     <th className="py-3 px-5">Status</th>
                     <th className="py-3 px-5 text-right">Tindakan</th>
@@ -484,22 +501,19 @@ setSubmitting(true);
                         </div>
                       </td>
 
-                      {/* Judul & Lokasi */}
-                      <td className="py-3.5 px-5 max-w-sm">
-                        <p className="font-semibold text-slate-800 line-clamp-1 group-hover:text-blue-600 transition-colors">
-                          {report.judul_laporan || report.judul}
-                        </p>
-                        <div className="flex items-center gap-1.5 mt-0.5 text-slate-400 text-[11px]">
-                          <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span className="truncate">{report.nama_kecamatan || report.kecamatan || 'Kabupaten Lamongan'}</span>
-                        </div>
+                      {/* Kecamatan Kejadian */}
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/60">
+                          {kecamatanNameOf(report)}
+                        </span>
                       </td>
 
-                      {/* Kategori */}
-                      <td className="py-3.5 px-5 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200/60">
-                          {report.nama_kategori || report.kategori || 'Fasilitas'}
-                        </span>
+                      {/* Deskripsi & Kategori */}
+                      <td className="py-3.5 px-5 max-w-xs">
+                        <p className="font-medium text-slate-800 line-clamp-2 truncate">
+                          {report.deskripsi_laporan || report.deskripsi || report.judul_laporan || report.judul || '—'}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">{report.nama_kategori || report.kategori || 'Fasilitas'}</p>
                       </td>
 
                       {/* Tanggal */}

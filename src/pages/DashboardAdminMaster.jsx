@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Search, ChevronDown, CheckCircle2, Clock, AlertCircle, FileText, Download, Eye, Loader2, ChevronRight
+  Search, ChevronDown, CheckCircle2, Clock, AlertCircle, FileText, Download, Eye, Loader2, ChevronRight, MapPin
 } from 'lucide-react';
 import { MOCK_FACILITY_CATEGORIES, MOCK_WEEKLY_CHART, MOCK_MONTHLY_CHART } from '../utils/mockData';
 import WeeklyChart from '../components/mobile/WeeklyChart';
@@ -15,6 +15,23 @@ import ErrorState from '../components/ui/ErrorState';
 import NotificationPopup from '../components/ui/NotificationPopup';
 import AdminSidebar from '../components/AdminSidebar';
 import AdminUserBadge from '../components/admin/AdminUserBadge';
+
+const KECAMATAN_BY_ID = {
+  1: 'Babat', 2: 'Bluluk', 3: 'Brondong', 4: 'Deket', 5: 'Glagah',
+  6: 'Kalitengah', 7: 'Karangbinangun', 8: 'Karanggeneng', 9: 'Kedungpring',
+  10: 'Kembangbahu', 11: 'Lamongan', 12: 'Laren', 13: 'Maduran',
+  14: 'Mantup', 15: 'Modo', 16: 'Ngimbang', 17: 'Paciran',
+  18: 'Pucuk', 19: 'Sambeng', 20: 'Sarirejo', 21: 'Sekaran',
+  22: 'Solokuro', 23: 'Sugio', 24: 'Sukodadi', 25: 'Sukorame',
+  26: 'Tikung', 27: 'Turi',
+};
+
+const kecamatanNameOf = (r) =>
+  r?.nama_kecamatan ||
+  r?.kecamatan ||
+  (r?.id_kecamatan_kejadian ? KECAMATAN_BY_ID[Number(r.id_kecamatan_kejadian)] : null) ||
+  (r?.id_kecamatan ? KECAMATAN_BY_ID[Number(r.id_kecamatan)] : null) ||
+  '-';
 
 function DashboardAdminMaster() {
   const navigate = useNavigate();
@@ -404,7 +421,8 @@ function DashboardAdminMaster() {
                   <tr className="bg-slate-50 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-200">
                     <th className="py-3.5 px-6">ID Laporan</th>
                     <th className="py-3.5 px-6">Pelapor</th>
-                    <th className="py-3.5 px-6">Kategori & Lokasi</th>
+                    <th className="py-3.5 px-6">Kecamatan Kejadian</th>
+                    <th className="py-3.5 px-6">Deskripsi & Kategori</th>
                     <th className="py-3.5 px-6">Tanggal</th>
                     <th className="py-3.5 px-6">Status</th>
                     <th className="py-3.5 px-6 text-right">Aksi</th>
@@ -417,9 +435,16 @@ function DashboardAdminMaster() {
                       <td className="py-4 px-6">
                         <p className="font-medium text-slate-800">{r.nama_lengkap || r.pelapor}</p>
                       </td>
+                      <td className="py-4 px-6 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/60">
+                          {kecamatanNameOf(r)}
+                        </span>
+                      </td>
                       <td className="py-4 px-6 max-w-xs">
-                        <p className="font-medium text-slate-800 truncate">{r.judul_laporan || r.judul}</p>
-                        <p className="text-xs text-slate-500 mt-0.5">{r.kategori || r.nama_kategori}</p>
+                        <p className="font-medium text-slate-800 line-clamp-2 truncate">
+                          {r.deskripsi_laporan || r.deskripsi || '—'}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">{r.kategori || r.nama_kategori || '—'}</p>
                       </td>
                       <td className="py-4 px-6 text-xs text-slate-600">{new Date(r.tanggal || r.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
                       <td className="py-4 px-6">
