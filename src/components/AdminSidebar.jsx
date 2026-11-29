@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { 
   LayoutDashboard, ClipboardList, BarChart3, Map, Settings, LogOut,
-  User, Shield, Globe, Info, ChevronDown
+  User, Shield, Globe, Info, ChevronDown, Users
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../stores/useAuthStore';
+import { useAuthStore, ROLE, roleOf } from '../stores/useAuthStore';
 import Logoapk from '../assets/Logoapk.svg';
 import LogoutConfirm from './ui/LogoutConfirm';
 import { getAdminIdentity } from '../utils/adminIdentity';
@@ -14,6 +14,11 @@ const NAV_ITEMS = [
   { path: '/admin/triage', label: 'Triage Reports', icon: ClipboardList },
   { path: '/admin/gis', label: 'GIS Map View', icon: Map },
   { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+];
+
+// Menu khusus Admin Kabupaten (role 3)
+const ADMIN_KAB_NAV_ITEMS = [
+  { path: '/admin/kelola-kecamatan', label: 'Kelola Admin Kec', icon: Users },
 ];
 
 const SETTINGS_SUB_ITEMS = [
@@ -40,6 +45,7 @@ export function AdminSidebar({ activePath }) {
   const handleLogout = () => setLogoutOpen(true);
 
   const isSettingsActive = activePath.startsWith('/admin/settings');
+  const isAdminKabupaten = roleOf(user) === ROLE.ADMIN_KABUPATEN;
 
   return (
     <aside className="w-64 bg-[#0B0F17] text-slate-300 flex flex-col fixed inset-y-0 z-30 border-r border-slate-800/80 select-none">
@@ -62,7 +68,7 @@ export function AdminSidebar({ activePath }) {
           Menu Pengawasan
         </p>
         <nav className="space-y-1">
-          {NAV_ITEMS.map((item) => {
+{NAV_ITEMS.map((item) => {
             const isActive = activePath === item.path;
             const Icon = item.icon;
             return (
@@ -83,6 +89,38 @@ export function AdminSidebar({ activePath }) {
               </button>
             );
           })}
+
+          {/* Admin Kabupaten specific menu */}
+          {isAdminKabupaten && (
+            <div className="mt-4">
+              <p className="px-3 mb-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                Manajemen
+              </p>
+              <nav className="space-y-1">
+                {ADMIN_KAB_NAV_ITEMS.map((item) => {
+                  const isActive = activePath === item.path;
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.path}
+                      onClick={() => navigate(item.path)}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 relative ${
+                        isActive
+                          ? 'bg-blue-600/15 text-blue-400 font-semibold border border-blue-500/30 shadow-sm shadow-blue-950/50'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
+                      }`}
+                    >
+                      {isActive && (
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-blue-500 rounded-r-full" />
+                      )}
+                      <Icon className={`w-4 h-4 shrink-0 transition-colors ${isActive ? 'text-blue-400' : 'text-slate-400 group-hover:text-slate-200'}`} />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          )}
 
           {/* Settings with expandable sub-items */}
           <div className="mt-2">

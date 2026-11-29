@@ -18,6 +18,7 @@ import TriageReportsPage from './pages/TriageReportsPage';
 import GISMapViewPage from './pages/GISMapViewPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import SettingsPage from './pages/SettingsPage';
+import KelolaAdminKecamatanPage from './pages/KelolaAdminKecamatanPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 import PublicRoute from './routes/PublicRoute';
 import { ROLE, useAuthStore } from './stores/useAuthStore';
@@ -235,6 +236,11 @@ function AppInner() {
         <Route path="/admin/settings/about" element={
           <ProtectedRoute roles={[ADMIN_KECAMATAN, ADMIN_KABUPATEN]}>
             <SettingsPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/kelola-kecamatan" element={
+          <ProtectedRoute roles={[ADMIN_KABUPATEN]}>
+            <KelolaAdminKecamatanPage />
           </ProtectedRoute>
         } />
       </Routes>

@@ -110,6 +110,27 @@ export const adminAPI = {
   },
 };
 
+export const adminKabupatenAPI = {
+  // List semua admin kecamatan
+  listAdminKecamatan: () => api.get('/admin-kabupaten/kecamatan'),
+  // Kecamatan yang belum punya admin
+  getKecamatanTersedia: () => api.get('/admin-kabupaten/kecamatan/tersedia'),
+  // Detail satu admin
+  getAdminKecamatan: (idUser) => api.get(`/admin-kabupaten/kecamatan/${idUser}`),
+  // Buat admin kecamatan baru (FormData)
+  createAdminKecamatan: (formData) =>
+    api.post('/admin-kabupaten/kecamatan', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
+  // Edit admin kecamatan (FormData)
+  updateAdminKecamatan: (idUser, formData) =>
+    api.put(`/admin-kabupaten/kecamatan/${idUser}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
+  // Hapus admin kecamatan
+  deleteAdminKecamatan: (idUser) => api.delete(`/admin-kabupaten/kecamatan/${idUser}`),
+};
+
 export const masterAPI = {
   getAnalytics: () => api.get('/master/analytics'),
   getAllReports: (filters) => api.get('/master/reports', { params: filters }),
