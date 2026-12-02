@@ -35,8 +35,6 @@ function GISMapViewPage() {
   const { user } = useAuthStore();
 
   // Admin state
-  const [viewMode, setViewMode] = useState('default');
-  const [showLayerControl, setShowLayerControl] = useState(false);
   const [lamonganData, setLamonganData] = useState(null);
   const [adminLoading, setAdminLoading] = useState(true);
   const [adminError, setAdminError] = useState(null);
@@ -492,14 +490,11 @@ function GISMapViewPage() {
             reports={(isAdminKecamatan || isAdminKabupaten)
               ? (showAllReports ? mapReports : reports).filter(r => r.lat && r.lng && r.status_terkini === 'Diterima')
               : (showAllReports ? mapReports : reports).filter(r => r.lat && r.lng)}
-            activeLayers={activeLayers}
-            baseMap={viewMode === 'satellite' ? 'satellite' : 'openstreetmap'}
             onResetFocus={resetFocusTrigger}
             onMarkerClick={(report) => setSelectedReportOnMap(report)}
             selectedReport={selectedReportOnMap}
             onLocationFound={handleLocationFound}
             onLocationError={handleLocationError}
-            onLayerLoadingChange={handleLayerLoadingChange}
           />
 
           {/* Floating Bottom Card Preview saat Titik Laporan Diklik (Admin) */}
@@ -539,6 +534,24 @@ function GISMapViewPage() {
                   <div className="flex items-center gap-1 mt-1 text-[11px] text-slate-400">
                     <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
                     <span className="truncate">{selectedReportOnMap.kecamatan || 'Lamongan'}</span>
+                  </div>
+                  {selectedReportOnMap.deskripsi && (
+                    <div className="mt-2">
+                      <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Deskripsi</p>
+                      <p className="text-sm text-slate-700 line-clamp-2">{selectedReportOnMap.deskripsi}</p>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 mt-2 text-[10px] text-slate-400">
+                    <span className="flex items-center gap-1">
+                      <span className="w-0.5 h-0.5 bg-slate-400 rounded-full shrink-0" />
+                      Tanggal: {selectedReportOnMap.tanggal || '-'}
+                    </span>
+                    {selectedReportOnMap.tanggapan && (
+                      <span className="flex items-center gap-1">
+                        <span className="w-0.5 h-0.5 bg-slate-400 rounded-full shrink-0" />
+                        Tanggapan: {selectedReportOnMap.tanggapan}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

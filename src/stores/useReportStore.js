@@ -157,11 +157,18 @@ export const useReportStore = create(
             const mapped = result.data.features.map(f => ({
               id: f.properties.id_laporan,
               judul: f.properties.judul_laporan,
+              deskripsi: f.properties.deskripsi_laporan || f.properties.deskripsi || '',
               status: f.properties.status_terkini,
               kategori: f.properties.kategori,
               lng: f.geometry.coordinates[0],
               lat: f.geometry.coordinates[1],
               ticket_code: f.properties.id_laporan,
+              foto: f.properties.foto_bukti || f.properties.foto || '',
+              tanggal: f.properties.created_at || f.properties.tanggal || '',
+              created_at: f.properties.created_at || f.properties.tanggal || '',
+              tanggapan: f.properties.tanggapan || null,
+              tanggal_tanggapan: f.properties.tanggal_tanggapan || null,
+              kecamatan: f.properties.nama_kecamatan || f.properties.kecamatan || '-',
             }));
             set({ mapReports: mapped });
           }
