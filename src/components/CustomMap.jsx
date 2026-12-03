@@ -550,7 +550,8 @@ function CustomMap({
       const statusColor = {
         'Menunggu Verifikasi': '#f59e0b',
         'Diterima': '#3b82f6',
-        'Sedang Diproses': '#8b5cf6',
+        'Diproses': '#8b5cf6',
+        'Diproses Kecamatan': '#8b5cf6',
         'Selesai': '#10b981',
         'Ditolak': '#ef4444',
       }[report.status] || '#3b82f6';

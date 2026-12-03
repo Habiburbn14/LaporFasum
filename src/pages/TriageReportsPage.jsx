@@ -165,7 +165,7 @@ const [rejectReason, setRejectReason] = useState('');
 
   const visibleReports = getVisibleReports();
 
-  const countByStatus = {
+const countByStatus = {
     all: visibleReports.length,
     menunggu: visibleReports.filter(r => r.status_terkini === 'Menunggu Verifikasi').length,
     diterima: visibleReports.filter(r => r.status_terkini === 'Diterima').length,
@@ -606,7 +606,30 @@ setSubmitting(true);
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Selesai
                             </button>
-                          ) : isAdminKabupaten && report.status_terkini === 'Selesai' ? (
+                          ) : isAdminKecamatan && report.status_terkini === 'Diterima' && (report.kewenangan_penanganan === 'Kecamatan' || report.kewenangan_penanganan === 'Desa') ? (
+                            <button
+                              onClick={() => openAction(report, 'process_kecamatan')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-95"
+                              title="Proses laporan di tingkat kecamatan"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              Diproses Kecamatan
+                            </button>
+                          ) : isAdminKecamatan && report.status_terkini === 'Diproses' && (report.kewenangan_penanganan === 'Kecamatan' || report.kewenangan_penanganan === 'Desa') ? (
+                            <button
+                              onClick={() => openAction(report, 'complete_kecamatan')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-95"
+                              title="Tandai laporan selesai ditangani"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Selesai
+                            </button>
+                          ) : isAdminKecamatan && report.status_terkini === 'Selesai' && (report.kewenangan_penanganan === 'Kecamatan' || report.kewenangan_penanganan === 'Desa') ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-semibold">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Selesai
+                            </span>
+                          ) : isAdminKecamatan && report.status_terkini === 'Diterima' && (report.kewenangan_penanganan === 'Kecamatan' || report.kewenangan_penanganan === 'Desa') ? (
                             <div className="inline-flex items-center gap-1.5">
                               {report.kewenangan_penanganan === 'Kecamatan' ? (
                                 <button
