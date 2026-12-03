@@ -153,25 +153,54 @@ export const useReportStore = create(
       fetchMapPoints: async () => {
         try {
           const result = await getMapPoints();
-          if (result.success && result.data.type === 'FeatureCollection') {
-            const mapped = result.data.features.map(f => ({
-              id: f.properties.id_laporan,
-              judul: f.properties.judul_laporan,
-              deskripsi: f.properties.deskripsi_laporan || f.properties.deskripsi || '',
-              status: f.properties.status_terkini,
-              kategori: f.properties.kategori,
-              lng: f.geometry.coordinates[0],
-              lat: f.geometry.coordinates[1],
-              ticket_code: f.properties.id_laporan,
-              foto: f.properties.foto_bukti || f.properties.foto || '',
-              tanggal: f.properties.created_at || f.properties.tanggal || '',
-              created_at: f.properties.created_at || f.properties.tanggal || '',
-              tanggapan: f.properties.tanggapan || null,
-              tanggal_tanggapan: f.properties.tanggal_tanggapan || null,
-              kecamatan: f.properties.nama_kecamatan || f.properties.kecamatan || '-',
+          if (!result.success) return;
+
+          // Normalisasi payload: bisa FeatureCollection, {data: ...}, atau array
+          let payload = result.data;
+          if (payload?.data) payload = payload.data;
+
+          let mapped = [];
+
+          if (payload?.type === 'FeatureCollection' && Array.isArray(payload.features)) {
+            mapped = payload.features.map((f) => {
+              const coords = f.geometry?.coordinates || [];
+              return {
+                id: f.properties?.id_laporan,
+                judul: f.properties?.judul_laporan,
+                deskripsi: f.properties?.deskripsi_laporan || f.properties?.deskripsi || '',
+                status: f.properties?.status_terkini || f.properties?.status,
+                kategori: f.properties?.kategori || f.properties?.nama_kategori,
+                lng: coords[0],
+                lat: coords[1],
+                ticket_code: f.properties?.id_laporan,
+                foto: f.properties?.foto_bukti || f.properties?.foto || '',
+                tanggal: f.properties?.created_at || f.properties?.tanggal || '',
+                created_at: f.properties?.created_at || f.properties?.tanggal || '',
+                tanggapan: f.properties?.tanggapan || null,
+                tanggal_tanggapan: f.properties?.tanggal_tanggapan || null,
+                kecamatan: f.properties?.nama_kecamatan || f.properties?.kecamatan || '-',
+              };
+            });
+          } else if (Array.isArray(payload)) {
+            mapped = payload.map((r) => ({
+              id: r.id_laporan || r.id,
+              judul: r.judul_laporan || r.judul,
+              deskripsi: r.deskripsi_laporan || r.deskripsi || '',
+              status: r.status_terkini || r.status,
+              kategori: r.kategori || r.nama_kategori,
+              lng: r.lng ?? r.longitude,
+              lat: r.lat ?? r.latitude,
+              ticket_code: r.id_laporan || r.ticket_code,
+              foto: r.foto_bukti || r.foto || '',
+              tanggal: r.created_at || r.tanggal || '',
+              created_at: r.created_at || r.tanggal || '',
+              tanggapan: r.tanggapan || null,
+              tanggal_tanggapan: r.tanggal_tanggapan || null,
+              kecamatan: r.nama_kecamatan || r.kecamatan || '-',
             }));
-            set({ mapReports: mapped });
           }
+
+          set({ mapReports: mapped });
         } catch (err) {
           console.error('Map points fetch error:', err);
         }

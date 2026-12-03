@@ -47,9 +47,6 @@ function GISMapViewPage() {
   const [layerLoading, setLayerLoading] = useState({});
   const [layerCounts, setLayerCounts] = useState({});
   
-  // Admin GIS: show/hide all reports toggle
-  const [showAllReports, setShowAllReports] = useState(false);
-  
   // Initialize activeLayers from ROAD_LAYERS keys
   const initialActiveLayers = useMemo(() => {
     const layers = {};
@@ -464,32 +461,14 @@ function GISMapViewPage() {
 
           <div className="flex items-center gap-3">
             <NotificationPopup />
-
-            <div className="flex items-center gap-2 bg-white/95 backdrop-blur-md p-1 rounded-2xl shadow-lg border border-slate-200/80">
-              <button
-                onClick={() => setShowAllReports(!showAllReports)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-all ${
-                  showAllReports
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-                title={showAllReports ? 'Tampilkan hanya laporan saya' : 'Tampilkan semua laporan warga'}
-              >
-                <Globe className="w-3.5 h-3.5" />
-                <span>{showAllReports ? 'Semua Laporan' : 'Laporan Saya'}</span>
-              </button>
-            </div>
-
             <AdminUserBadge />
           </div>
         </header>
 
         <main className="flex-1 relative w-full h-[calc(100vh-4rem)]">
-          {/* Filter reports based on toggle */}
+          {/* Titik laporan masuk yang sudah diterima (Admin) */}
           <CustomMap
-            reports={(isAdminKecamatan || isAdminKabupaten)
-              ? (showAllReports ? mapReports : reports).filter(r => r.lat && r.lng && r.status_terkini === 'Diterima')
-              : (showAllReports ? mapReports : reports).filter(r => r.lat && r.lng)}
+            reports={mapReports.filter((r) => Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lng)))}
             onResetFocus={resetFocusTrigger}
             onMarkerClick={(report) => setSelectedReportOnMap(report)}
             selectedReport={selectedReportOnMap}
