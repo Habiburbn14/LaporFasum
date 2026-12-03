@@ -80,10 +80,11 @@ function TriageReportsPage() {
   const [selectedReport, setSelectedReport] = useState(null);
   const [actionReport, setActionReport] = useState(null);
   const [actionType, setActionType] = useState(null);
-  const [rejectReason, setRejectReason] = useState('');
+const [rejectReason, setRejectReason] = useState('');
   const [completeMessage, setCompleteMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [isProcess, setIsProcess] = useState(false);
 
   const userRole = roleOf(user);
   const isAdminKecamatan = userRole === ROLE.ADMIN_KECAMATAN;
@@ -141,18 +142,23 @@ function TriageReportsPage() {
   // Filter reports based on role
   const getVisibleReports = () => {
     if (isAdminKecamatan) {
-      // Admin kecamatan: see 'Menunggu Verifikasi', 'Diterima', 'Selesai' from their kecamatan
+      // Admin kecamatan: laporan di wilayahnya sendiri
       // (useLaporanList already filters by id_kecamatan)
-      return reports.filter(r => 
-        r.status_terkini === 'Menunggu Verifikasi' || 
+      return reports.filter(r =>
+        r.status_terkini === 'Menunggu Verifikasi' ||
         r.status_terkini === 'Diterima' ||
+        r.status_terkini === 'Diproses' ||
         r.status_terkini === 'Selesai' ||
         r.status_terkini === 'Ditolak'
       );
     }
     if (isAdminKabupaten) {
-      // Admin kabupaten: 'Diterima' reports (evaluated by kecamatan) and 'Selesai' (completed)
-      return reports.filter(r => r.status_terkini === 'Diterima' || r.status_terkini === 'Selesai');
+      // Admin kabupaten: 'Diterima', 'Diproses', dan 'Selesai'
+      return reports.filter(r =>
+        r.status_terkini === 'Diterima' ||
+        r.status_terkini === 'Diproses' ||
+        r.status_terkini === 'Selesai'
+      );
     }
     return reports;
   };
@@ -163,6 +169,7 @@ function TriageReportsPage() {
     all: visibleReports.length,
     menunggu: visibleReports.filter(r => r.status_terkini === 'Menunggu Verifikasi').length,
     diterima: visibleReports.filter(r => r.status_terkini === 'Diterima').length,
+    diproses: visibleReports.filter(r => r.status_terkini === 'Diproses').length,
     selesai: visibleReports.filter(r => r.status_terkini === 'Selesai').length,
     ditolak: visibleReports.filter(r => r.status_terkini === 'Ditolak').length,
   };
@@ -195,6 +202,7 @@ function TriageReportsPage() {
   const confirmAction = async () => {
     if (!actionReport) return;
     const isReject = actionType === 'reject';
+    const isProcess = actionType === 'process';
     const isComplete = actionType === 'complete';
     const isProcessKecamatan = actionType === 'process_kecamatan';
     const isCompleteKecamatan = actionType === 'complete_kecamatan';
@@ -202,8 +210,8 @@ function TriageReportsPage() {
       toast.error('Alasan penolakan wajib diisi');
       return;
     }
-    if ((isComplete || isProcessKecamatan || isCompleteKecamatan) && !completeMessage.trim()) {
-      toast.error(isProcessKecamatan ? 'Catatan proses kecamatan wajib diisi' : 'Pesan penyelesaian wajib diisi');
+    if ((isProcess || isComplete || isProcessKecamatan || isCompleteKecamatan) && !completeMessage.trim()) {
+      toast.error(isProcessKecamatan ? 'Catatan proses kecamatan wajib diisi' : (isProcess ? 'Catatan proses wajib diisi' : 'Pesan penyelesaian wajib diisi'));
       return;
     }
 
@@ -214,8 +222,13 @@ function TriageReportsPage() {
 
     if (isComplete || isCompleteKecamatan) {
       newStatus = 'Selesai';
-      reason = isCompleteKecamatan ? completeMessage.trim() : undefined;
+      reason = (isCompleteKecamatan || (isComplete && isAdminKabupaten)) ? completeMessage.trim() : undefined;
       kewenangan = isCompleteKecamatan ? 'Kecamatan' : 'Kabupaten';
+    } else if (isProcess) {
+      // Diterima -> Diproses (berurutan, sebelum Selesai)
+      newStatus = 'Diproses';
+      reason = completeMessage.trim();
+      kewenangan = 'Kabupaten';
     } else if (isProcessKecamatan) {
       newStatus = 'Diproses Kecamatan';
       reason = completeMessage.trim();
@@ -232,7 +245,7 @@ function TriageReportsPage() {
 
 setSubmitting(true);
       try {
-        if (isComplete && isAdminKabupaten) {
+        if ((isProcess || isComplete) && isAdminKabupaten) {
           // Admin kabupaten uses the same endpoint as laporanAPI (/laporan/{id}/status)
           await laporanAPI.updateStatus(id, newStatus, reason, kewenangan, completeMessage);
         } else if (isProcessKecamatan && isAdminKecamatan) {
@@ -251,11 +264,13 @@ setSubmitting(true);
         ? 'Laporan berhasil ditandai Selesai'
         : isCompleteKecamatan
           ? 'Laporan berhasil ditandai Selesai di tingkat kecamatan'
-          : isProcessKecamatan
-            ? 'Laporan berhasil diproses di tingkat kecamatan'
-            : isReject
-              ? 'Laporan berhasil ditolak'
-              : 'Laporan berhasil diterima & diverifikasi';
+          : isProcess
+            ? 'Laporan berhasil ditandai Diproses'
+            : isProcessKecamatan
+              ? 'Laporan berhasil diproses di tingkat kecamatan'
+              : isReject
+                ? 'Laporan berhasil ditolak'
+                : 'Laporan berhasil diterima & diverifikasi';
       toast.success(msg);
       closeAction();
     } catch (err) {
@@ -282,6 +297,14 @@ setSubmitting(true);
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/80">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
             Diterima
+          </span>
+        );
+      case 'Diproses':
+      case 'Diproses Kecamatan':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200/80">
+            <span className="w-1.5 h-1.5 rounded-full bg-violet-600" />
+            {status}
           </span>
         );
       case 'Selesai':
@@ -401,11 +424,27 @@ setSubmitting(true);
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
-                <span>Diterima / Diproses</span>
+                <span>Diterima</span>
                 <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                   filterStatus === 'Diterima' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
                 }`}>
                   {countByStatus.diterima}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setFilterStatus('Diproses')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-2 ${
+                  filterStatus === 'Diproses'
+                    ? 'bg-violet-600 text-white shadow-sm shadow-violet-500/20'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <span>Diproses</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                  filterStatus === 'Diproses' ? 'bg-white/20 text-white' : 'bg-violet-100 text-violet-800'
+                }`}>
+                  {countByStatus.diproses}
                 </span>
               </button>
 
@@ -549,7 +588,16 @@ setSubmitting(true);
                                 Tolak
                               </button>
                             </>
-                          ) : isAdminKabupaten && report.status_terkini === 'Diterima' ? (
+) : isAdminKabupaten && report.status_terkini === 'Diterima' ? (
+                            <button
+                              onClick={() => openAction(report, 'process')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-95"
+                              title="Proses laporan ke status Diproses"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              Proses
+                            </button>
+                          ) : isAdminKabupaten && report.status_terkini === 'Diproses' ? (
                             <button
                               onClick={() => openAction(report, 'complete')}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all active:scale-95"
@@ -559,21 +607,6 @@ setSubmitting(true);
                               Selesai
                             </button>
                           ) : isAdminKabupaten && report.status_terkini === 'Selesai' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-semibold">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Selesai
-                            </span>
-                          ) : isAdminKabupaten && report.status_terkini === 'Selesai' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-semibold">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Selesai
-                            </span>
-                          ) : isAdminKecamatan && report.status_terkini === 'Selesai' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-semibold">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Selesai
-                            </span>
-                          ) : isAdminKecamatan && report.status_terkini === 'Diterima' ? (
                             <div className="inline-flex items-center gap-1.5">
                               {report.kewenangan_penanganan === 'Kecamatan' ? (
                                 <button
@@ -806,6 +839,20 @@ setSubmitting(true);
                     Diproses Kecamatan
                   </button>
                 ) : null)}
+              </div>
+            )}
+            {selectedReport.status_terkini === 'Diterima' && isAdminKabupaten && (
+              <div className="p-4 bg-slate-50 border-t border-slate-200/80 flex items-center justify-end gap-2.5">
+                <button
+                  onClick={() => {
+                    const r = selectedReport;
+                    setSelectedReport(null);
+                    openAction(r, 'process');
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 shadow-sm transition-colors"
+                >
+                  Proses
+                </button>
               </div>
             )}
           </div>
